@@ -71,6 +71,20 @@ import BookCta from '../components/BookCta.astro';
       margin-bottom: var(--reveal-h, 0px);
     }
 
+    /* La cabecera va fuera de `main` y, en casi todos los temas, sin fondo:
+       la franja que ocupa por encima de `main` no la tapa nada (el fondo de
+       `body` pinta por debajo de lo posicionado). En una ventana baja —un
+       móvil en horizontal— el pie mide más que el alto libre y asomaba ahí.
+       Este parche tapa todo lo que queda por encima de `main` y sube con él;
+       se sale por arriba del documento, que no genera scroll. */
+    main::before {
+      content: '';
+      position: absolute;
+      inset: auto 0 100%;
+      height: 100vh;
+      background: var(--paper);
+    }
+
     .reveal {
       position: fixed;
       inset-block-end: 0;
