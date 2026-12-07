@@ -1,0 +1,1183 @@
+/*
+ * Retro Videotape — «Estantería». Lenguaje de las carátulas de cintas de vídeo y
+ * casete de los 70-80: colores planos, grotesca negra a tamaño de cartel,
+ * cifras condensadas («T-120», «C|90») y una forma geométrica grande que sale
+ * por el borde. Cada sección es la caja de una cinta distinta, a sangre:
+ *
+ *   hero ········ blanco con banda verde «SV|30» y arcos en C
+ *   proyectos ··· blanco con tres diagonales y la muesca negra
+ *   capacidades · campo azul con rayos en abanico
+ *   clientes ···· negro con barras cian
+ *   charlas ····· negro con paneles ámbar y muesca
+ *   trayectoria · blanco con columna gris, filetes verticales y bloque rojo
+ *   pie ········· negro con la cinta arcoíris
+ *
+ * No lleva nombres ni logotipos de marcas: solo su lenguaje visual. Los
+ * rótulos de adorno («SV|30», «T-01»…) van en `content: '…' / ''`: el texto
+ * alternativo vacío los oculta a los lectores de pantalla.
+ */
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-Variable.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root[data-theme='videotape'] {
+  --vt-paper: #ffffff;
+  --vt-ink: #111111;
+  --vt-green: #5f9a48;
+  --vt-orange: #e07045;
+  --vt-red: #ff0033;
+  --vt-red-orange: #ff3300;
+  --vt-taupe: #c8b5ae;
+  --vt-blue: #0000dc;
+  --vt-amber: #ffae00;
+  --vt-cyan: #00c8ff;
+  --vt-grey: #adadad;
+  --vt-yellow: #ffdd00;
+  /* El rojo de la carátula solo llega a 4:1 sobre blanco: para texto que no
+     sea grande, este (5,4:1). */
+  --vt-red-text: #d6002a;
+
+  --ink: var(--vt-ink);
+  --ink-pure: var(--vt-ink);
+  --ink-muted: rgba(17, 17, 17, 0.72);
+  --ink-faint: rgba(17, 17, 17, 0.6);
+  --accent: var(--vt-red);
+  --paper: var(--vt-paper);
+  --paper-signature: var(--vt-ink);
+  --rule: var(--vt-ink);
+  --rule-strong: var(--vt-ink);
+  --placeholder: var(--vt-taupe);
+
+  --font-vt: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --font-headline: var(--font-vt);
+  --font-display: var(--font-vt);
+
+  --vt-line: 3px solid var(--vt-ink);
+
+  /* Ancho de columna y borde izquierdo de la columna 3, para alinear lo que
+     va a sangre con la rejilla. */
+  --vt-col: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+  --vt-at-3: calc(var(--grid-margin) + 2 * (var(--vt-col) + var(--grid-gutter)));
+
+  /* Rayos en abanico desde el centro de la base (lámina azul de rayos). */
+  --vt-rays: conic-gradient(
+    from -90deg at 50% 100%,
+    #0050a0 0 10deg, #0080c0 10deg 24deg, #00a8e8 24deg 44deg, #c8d400 44deg 66deg,
+    #ffe600 66deg 90deg, #ffc800 90deg 114deg, #ff8a00 114deg 138deg, #ff4000 138deg 157deg,
+    #f50000 157deg 170deg, #d00000 170deg 180deg, transparent 180deg
+  );
+  /* Tres diagonales que suben hacia la derecha (lámina blanca de diagonales). */
+  --vt-diagonals: linear-gradient(
+    to top right,
+    transparent 0 22%, var(--vt-red) 22% 38%, var(--vt-red-orange) 38% 54%,
+    var(--vt-taupe) 54% 70%, transparent 70%
+  );
+  /* Muesca del casete: triángulo hacia la izquierda con la punta redonda. */
+  --vt-notch: polygon(100% 0, 100% 100%, 9% 54%, 7.5% 52%, 7% 50%, 7.5% 48%, 9% 46%);
+
+  /* Arcos en C, barras de anchos crecientes y cinta arcoíris: en SVG porque
+     CSS no los dibuja bien. Los colores van escritos en el SVG (una imagen
+     de fondo no lee variables CSS). */
+  --vt-arcs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 200' preserveAspectRatio='xMinYMid slice'%3E%3Ccircle cx='100' cy='100' r='100' fill='%235f9a48'/%3E%3Crect x='100' y='0' width='200' height='200' fill='%235f9a48'/%3E%3Ccircle cx='100' cy='100' r='81' fill='%23111111'/%3E%3Crect x='100' y='19' width='200' height='162' fill='%23111111'/%3E%3Ccircle cx='100' cy='100' r='62' fill='%23e07045'/%3E%3Crect x='100' y='38' width='200' height='124' fill='%23e07045'/%3E%3Ccircle cx='100' cy='100' r='44' fill='%23ffffff'/%3E%3Crect x='100' y='56' width='200' height='88' fill='%23ffffff'/%3E%3Ccircle cx='100' cy='100' r='24' fill='%235f9a48'/%3E%3C/svg%3E");
+  --vt-bars-cyan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 340' preserveAspectRatio='none'%3E%3Crect x='0.0' y='0' width='3.0' height='100' fill='%2300c8ff'/%3E%3Crect x='12.3' y='0' width='3.9' height='100' fill='%2300c8ff'/%3E%3Crect x='25.5' y='0' width='4.8' height='100' fill='%2300c8ff'/%3E%3Crect x='39.6' y='0' width='5.7' height='100' fill='%2300c8ff'/%3E%3Crect x='54.5' y='0' width='6.6' height='100' fill='%2300c8ff'/%3E%3Crect x='70.4' y='0' width='7.5' height='100' fill='%2300c8ff'/%3E%3Crect x='87.2' y='0' width='8.4' height='100' fill='%2300c8ff'/%3E%3Crect x='104.9' y='0' width='9.3' height='100' fill='%2300c8ff'/%3E%3Crect x='123.5' y='0' width='10.2' height='100' fill='%2300c8ff'/%3E%3Crect x='143.0' y='0' width='11.1' height='100' fill='%2300c8ff'/%3E%3Crect x='163.4' y='0' width='12.0' height='100' fill='%2300c8ff'/%3E%3Crect x='184.6' y='0' width='12.9' height='100' fill='%2300c8ff'/%3E%3Crect x='206.8' y='0' width='13.8' height='100' fill='%2300c8ff'/%3E%3Crect x='229.9' y='0' width='14.7' height='100' fill='%2300c8ff'/%3E%3Crect x='253.9' y='0' width='15.6' height='100' fill='%2300c8ff'/%3E%3Crect x='278.8' y='0' width='16.5' height='100' fill='%2300c8ff'/%3E%3Crect x='304.6' y='0' width='17.4' height='100' fill='%2300c8ff'/%3E%3Crect x='331.3' y='0' width='18.3' height='100' fill='%2300c8ff'/%3E%3Crect x='358.8' y='0' width='19.2' height='100' fill='%2300c8ff'/%3E%3Crect x='387.3' y='0' width='20.1' height='100' fill='%2300c8ff'/%3E%3Crect x='416.7' y='0' width='21.0' height='100' fill='%2300c8ff'/%3E%3Crect x='447.0' y='0' width='21.9' height='100' fill='%2300c8ff'/%3E%3Crect x='478.2' y='0' width='22.8' height='100' fill='%2300c8ff'/%3E%3Crect x='510.3' y='0' width='23.7' height='100' fill='%2300c8ff'/%3E%3Crect x='543.3' y='0' width='24.6' height='100' fill='%2300c8ff'/%3E%3Crect x='577.1' y='0' width='25.5' height='100' fill='%2300c8ff'/%3E%3Crect x='611.9' y='0' width='26.4' height='100' fill='%2300c8ff'/%3E%3Crect x='647.6' y='0' width='27.3' height='100' fill='%2300c8ff'/%3E%3Crect x='684.2' y='0' width='28.2' height='100' fill='%2300c8ff'/%3E%3Crect x='721.7' y='0' width='29.1' height='100' fill='%2300c8ff'/%3E%3Crect x='760.1' y='0' width='30.0' height='100' fill='%2300c8ff'/%3E%3Crect x='799.4' y='0' width='30.9' height='100' fill='%2300c8ff'/%3E%3Crect x='839.5' y='0' width='31.8' height='100' fill='%2300c8ff'/%3E%3Crect x='880.6' y='0' width='32.7' height='100' fill='%2300c8ff'/%3E%3Crect x='922.6' y='0' width='33.6' height='100' fill='%2300c8ff'/%3E%3Crect x='965.5' y='0' width='34.5' height='100' fill='%2300c8ff'/%3E%3Crect x='0.0' y='120' width='34.5' height='100' fill='%2300c8ff'/%3E%3Crect x='43.8' y='120' width='33.6' height='100' fill='%2300c8ff'/%3E%3Crect x='86.7' y='120' width='32.7' height='100' fill='%2300c8ff'/%3E%3Crect x='128.7' y='120' width='31.8' height='100' fill='%2300c8ff'/%3E%3Crect x='169.7' y='120' width='30.9' height='100' fill='%2300c8ff'/%3E%3Crect x='209.9' y='120' width='30.0' height='100' fill='%2300c8ff'/%3E%3Crect x='249.2' y='120' width='29.1' height='100' fill='%2300c8ff'/%3E%3Crect x='287.6' y='120' width='28.2' height='100' fill='%2300c8ff'/%3E%3Crect x='325.1' y='120' width='27.3' height='100' fill='%2300c8ff'/%3E%3Crect x='361.7' y='120' width='26.4' height='100' fill='%2300c8ff'/%3E%3Crect x='397.4' y='120' width='25.5' height='100' fill='%2300c8ff'/%3E%3Crect x='432.1' y='120' width='24.6' height='100' fill='%2300c8ff'/%3E%3Crect x='466.0' y='120' width='23.7' height='100' fill='%2300c8ff'/%3E%3Crect x='499.0' y='120' width='22.8' height='100' fill='%2300c8ff'/%3E%3Crect x='531.1' y='120' width='21.9' height='100' fill='%2300c8ff'/%3E%3Crect x='562.3' y='120' width='21.0' height='100' fill='%2300c8ff'/%3E%3Crect x='592.6' y='120' width='20.1' height='100' fill='%2300c8ff'/%3E%3Crect x='622.0' y='120' width='19.2' height='100' fill='%2300c8ff'/%3E%3Crect x='650.4' y='120' width='18.3' height='100' fill='%2300c8ff'/%3E%3Crect x='678.0' y='120' width='17.4' height='100' fill='%2300c8ff'/%3E%3Crect x='704.7' y='120' width='16.5' height='100' fill='%2300c8ff'/%3E%3Crect x='730.5' y='120' width='15.6' height='100' fill='%2300c8ff'/%3E%3Crect x='755.4' y='120' width='14.7' height='100' fill='%2300c8ff'/%3E%3Crect x='779.4' y='120' width='13.8' height='100' fill='%2300c8ff'/%3E%3Crect x='802.5' y='120' width='12.9' height='100' fill='%2300c8ff'/%3E%3Crect x='824.6' y='120' width='12.0' height='100' fill='%2300c8ff'/%3E%3Crect x='845.9' y='120' width='11.1' height='100' fill='%2300c8ff'/%3E%3Crect x='866.3' y='120' width='10.2' height='100' fill='%2300c8ff'/%3E%3Crect x='885.8' y='120' width='9.3' height='100' fill='%2300c8ff'/%3E%3Crect x='904.4' y='120' width='8.4' height='100' fill='%2300c8ff'/%3E%3Crect x='922.1' y='120' width='7.5' height='100' fill='%2300c8ff'/%3E%3Crect x='938.9' y='120' width='6.6' height='100' fill='%2300c8ff'/%3E%3Crect x='954.7' y='120' width='5.7' height='100' fill='%2300c8ff'/%3E%3Crect x='969.7' y='120' width='4.8' height='100' fill='%2300c8ff'/%3E%3Crect x='983.8' y='120' width='3.9' height='100' fill='%2300c8ff'/%3E%3Crect x='997.0' y='120' width='3.0' height='100' fill='%2300c8ff'/%3E%3Crect x='0.0' y='240' width='3.0' height='100' fill='%2300c8ff'/%3E%3Crect x='12.3' y='240' width='3.9' height='100' fill='%2300c8ff'/%3E%3Crect x='25.5' y='240' width='4.8' height='100' fill='%2300c8ff'/%3E%3Crect x='39.6' y='240' width='5.7' height='100' fill='%2300c8ff'/%3E%3Crect x='54.5' y='240' width='6.6' height='100' fill='%2300c8ff'/%3E%3Crect x='70.4' y='240' width='7.5' height='100' fill='%2300c8ff'/%3E%3Crect x='87.2' y='240' width='8.4' height='100' fill='%2300c8ff'/%3E%3Crect x='104.9' y='240' width='9.3' height='100' fill='%2300c8ff'/%3E%3Crect x='123.5' y='240' width='10.2' height='100' fill='%2300c8ff'/%3E%3Crect x='143.0' y='240' width='11.1' height='100' fill='%2300c8ff'/%3E%3Crect x='163.4' y='240' width='12.0' height='100' fill='%2300c8ff'/%3E%3Crect x='184.6' y='240' width='12.9' height='100' fill='%2300c8ff'/%3E%3Crect x='206.8' y='240' width='13.8' height='100' fill='%2300c8ff'/%3E%3Crect x='229.9' y='240' width='14.7' height='100' fill='%2300c8ff'/%3E%3Crect x='253.9' y='240' width='15.6' height='100' fill='%2300c8ff'/%3E%3Crect x='278.8' y='240' width='16.5' height='100' fill='%2300c8ff'/%3E%3Crect x='304.6' y='240' width='17.4' height='100' fill='%2300c8ff'/%3E%3Crect x='331.3' y='240' width='18.3' height='100' fill='%2300c8ff'/%3E%3Crect x='358.8' y='240' width='19.2' height='100' fill='%2300c8ff'/%3E%3Crect x='387.3' y='240' width='20.1' height='100' fill='%2300c8ff'/%3E%3Crect x='416.7' y='240' width='21.0' height='100' fill='%2300c8ff'/%3E%3Crect x='447.0' y='240' width='21.9' height='100' fill='%2300c8ff'/%3E%3Crect x='478.2' y='240' width='22.8' height='100' fill='%2300c8ff'/%3E%3Crect x='510.3' y='240' width='23.7' height='100' fill='%2300c8ff'/%3E%3Crect x='543.3' y='240' width='24.6' height='100' fill='%2300c8ff'/%3E%3Crect x='577.1' y='240' width='25.5' height='100' fill='%2300c8ff'/%3E%3Crect x='611.9' y='240' width='26.4' height='100' fill='%2300c8ff'/%3E%3Crect x='647.6' y='240' width='27.3' height='100' fill='%2300c8ff'/%3E%3Crect x='684.2' y='240' width='28.2' height='100' fill='%2300c8ff'/%3E%3Crect x='721.7' y='240' width='29.1' height='100' fill='%2300c8ff'/%3E%3Crect x='760.1' y='240' width='30.0' height='100' fill='%2300c8ff'/%3E%3Crect x='799.4' y='240' width='30.9' height='100' fill='%2300c8ff'/%3E%3Crect x='839.5' y='240' width='31.8' height='100' fill='%2300c8ff'/%3E%3Crect x='880.6' y='240' width='32.7' height='100' fill='%2300c8ff'/%3E%3Crect x='922.6' y='240' width='33.6' height='100' fill='%2300c8ff'/%3E%3Crect x='965.5' y='240' width='34.5' height='100' fill='%2300c8ff'/%3E%3C/svg%3E");
+  --vt-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 290' preserveAspectRatio='none'%3E%3Cpath d='M-40 150C260 150 360 30 640 40S1000 180 1480 60' fill='none' stroke='%23ff1a1a' stroke-width='14.5'/%3E%3Cpath d='M-40 164C260 164 360 44 640 54S1000 194 1480 74' fill='none' stroke='%23ff5a00' stroke-width='14.5'/%3E%3Cpath d='M-40 178C260 178 360 58 640 68S1000 208 1480 88' fill='none' stroke='%23ffd000' stroke-width='14.5'/%3E%3Cpath d='M-40 192C260 192 360 72 640 82S1000 222 1480 102' fill='none' stroke='%234a4a00' stroke-width='14.5'/%3E%3Cpath d='M-40 206C260 206 360 86 640 96S1000 236 1480 116' fill='none' stroke='%233ddc00' stroke-width='14.5'/%3E%3Cpath d='M-40 220C260 220 360 100 640 110S1000 250 1480 130' fill='none' stroke='%230a1a00' stroke-width='14.5'/%3E%3Cpath d='M-40 234C260 234 360 114 640 124S1000 264 1480 144' fill='none' stroke='%2300f0ff' stroke-width='14.5'/%3E%3Cpath d='M-40 248C260 248 360 128 640 138S1000 278 1480 158' fill='none' stroke='%230a1a80' stroke-width='14.5'/%3E%3Cpath d='M-40 262C260 262 360 142 640 152S1000 292 1480 172' fill='none' stroke='%23ff3cc8' stroke-width='14.5'/%3E%3C/svg%3E");
+}
+
+/* ---------- Tipografía ---------- */
+
+:root[data-theme='videotape'] .hero__headline {
+  font-weight: 900;
+  font-stretch: 112%;
+  letter-spacing: -0.035em;
+  line-height: 0.86;
+}
+
+:root[data-theme='videotape'] .hero__claim {
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+/* Cifras condensadas, como el «T-120» de las carátulas. */
+:root[data-theme='videotape'] .hero__stat-value {
+  font-weight: 800;
+  font-stretch: 62%;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Accesibilidad ----------
+   El foco va en el color que contrasta con el campo donde cae: el rojo del
+   acento no llega a 3:1 sobre el azul ni sobre el ámbar. Cada campo fija su
+   `--vt-focus`. */
+:root[data-theme='videotape'] :focus-visible {
+  outline: 3px solid var(--vt-focus, var(--vt-ink));
+  outline-offset: 3px;
+}
+
+:root[data-theme='videotape'] :is(.caps, .clients, .talks, .footer) {
+  --vt-focus: var(--vt-paper);
+}
+
+:root[data-theme='videotape'] :is(.talks__block, .talks__writings) {
+  --vt-focus: var(--vt-ink);
+}
+
+/* ---------- Firma, página y pie ---------- */
+
+/* La firma animada pinta su propio fondo blanco: aquí, la estática. */
+:root[data-theme='videotape'] .signature .signature__mark--anim {
+  display: none;
+}
+
+:root[data-theme='videotape'] .signature .signature__mark--static {
+  display: block;
+}
+
+:root[data-theme='videotape'] main {
+  box-shadow: none;
+}
+
+/* ---------- Cabecera ----------
+   Como en el tema base: sin fondo ni filete desde 720. En móvil, fondo
+   blanco y filete fino (ver el bloque de móvil).
+
+   Sin fondo, el logotipo y la gota negros desaparecían al pasar sobre los
+   campos de color (el negro de clientes, el azul). Se pintan en blanco y la
+   cabecera entera se mezcla en «difference»: sobre blanco salen negros,
+   sobre negro blancos y sobre cada color, su opuesto. Tiene que ser la
+   cabecera y no sus hijos, porque al ser sticky con z-index aísla la mezcla.
+   El panel de tema es un <dialog> modal (capa superior): no le afecta. En
+   móvil la cabecera tiene fondo y la mezcla lo invertiría: solo desde 720. */
+@media (min-width: 720px) {
+  :root[data-theme='videotape'] .header {
+    mix-blend-mode: difference;
+  }
+
+  :root[data-theme='videotape'] .header__name {
+    color: #ffffff;
+  }
+
+  /* La gota va atenuada como en el tema base; con la mezcla, un blanco a
+     media opacidad sale gris sobre cualquier fondo. */
+  :root[data-theme='videotape'] .theme-btn {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  :root[data-theme='videotape'] .theme-btn:hover,
+  :root[data-theme='videotape'] .theme-btn[aria-expanded='true'] {
+    color: #ffffff;
+  }
+}
+
+/* ---------- Menú lateral ----------
+   Cruza todos los campos de color: va en su propia etiqueta blanca, sin
+   filete. La sección activa se marca con una barra, no solo con el color. */
+:root[data-theme='videotape'] .sidenav {
+  top: calc(104px * var(--k) + 24px);
+  width: max-content;
+  padding: calc(10px * var(--k)) calc(14px * var(--k));
+  background: var(--vt-paper);
+}
+
+/* La entrada activa va en negrita y el menú mide `max-content`: al llegar a
+   «Talks & Writing», la más larga, se ensanchaba. Todas reservan el ancho de
+   esa entrada en negrita (125 px de texto a 18 px, ≈ 6,95 em); en em para que
+   valga en cada tramo de tamaño de letra. */
+:root[data-theme='videotape'] .sidenav__link {
+  min-width: calc(7em + 10px * var(--k));
+  padding-left: calc(10px * var(--k));
+  color: var(--vt-ink);
+  box-shadow: inset 0 0 0 var(--vt-red);
+  transition: box-shadow var(--duration-fast) var(--ease-out);
+}
+
+:root[data-theme='videotape'] .sidenav__link:hover,
+:root[data-theme='videotape'] .sidenav__link[aria-current='true'] {
+  color: var(--vt-ink);
+  box-shadow: inset calc(4px * var(--k)) 0 0 var(--vt-red);
+}
+
+:root[data-theme='videotape'] .sidenav__link[aria-current='true'] {
+  font-weight: var(--fw-bold);
+}
+
+/* ---------- Botón y menú de tema ----------
+   El botón y el logotipo de la cabecera se quedan como en el tema base:
+   el código de barras es la marca y no cambia con el tema. El panel, una
+   etiqueta de cinta: banda negra con el título y opciones en filas. */
+:root[data-theme='videotape'] .theme-menu__panel {
+  top: calc(84px * var(--k));
+  right: var(--grid-margin);
+  gap: 0;
+  padding: 0;
+  background: var(--vt-paper);
+  border: var(--vt-line);
+}
+
+:root[data-theme='videotape'] .theme-menu__head {
+  padding: calc(8px * var(--k)) calc(8px * var(--k)) calc(8px * var(--k)) calc(16px * var(--k));
+  background: var(--vt-ink);
+  --vt-focus: var(--vt-paper);
+}
+
+:root[data-theme='videotape'] .theme-menu__title {
+  font-family: var(--font-vt);
+  font-size: calc(28px * var(--k));
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--vt-paper);
+}
+
+:root[data-theme='videotape'] .theme-menu__close {
+  width: calc(36px * var(--k));
+  height: calc(36px * var(--k));
+  color: var(--vt-paper);
+}
+
+:root[data-theme='videotape'] .theme-menu__close svg {
+  width: 70%;
+  height: 70%;
+}
+
+:root[data-theme='videotape'] .theme-menu__close:hover {
+  color: var(--vt-amber);
+}
+
+:root[data-theme='videotape'] .theme-menu__list {
+  gap: 0;
+}
+
+:root[data-theme='videotape'] .theme-menu__list li + li {
+  border-top: 2px solid var(--vt-ink);
+}
+
+:root[data-theme='videotape'] .theme-menu__option {
+  min-height: calc(52px * var(--k));
+  padding-inline: calc(16px * var(--k));
+  font-weight: var(--fw-medium);
+  color: var(--vt-ink);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+:root[data-theme='videotape'] .theme-menu__option:hover {
+  color: var(--vt-ink);
+  background: var(--vt-amber);
+}
+
+:root[data-theme='videotape'] .theme-menu__option[aria-pressed='true'] {
+  color: var(--vt-paper);
+  background: var(--vt-blue);
+  --vt-focus: var(--vt-amber);
+}
+
+:root[data-theme='videotape'] .theme-menu__swatch > circle {
+  stroke: var(--vt-ink);
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+
+:root[data-theme='videotape'] .theme-menu__option[aria-pressed='true'] .theme-menu__swatch > circle {
+  stroke: var(--vt-paper);
+}
+
+/* ---------- Hero: blanco, banda verde y arcos en C ---------- */
+
+:root[data-theme='videotape'] .hero {
+  position: relative;
+  overflow: clip;
+  padding-top: calc(48px * var(--k));
+  padding-bottom: calc(96px * var(--k));
+}
+
+:root[data-theme='videotape'] .hero__content {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-theme='videotape'] .hero__headline {
+  font-size: min(calc(132px * var(--k)), 9.4vw);
+  text-transform: uppercase;
+  margin-bottom: calc(32px * var(--k));
+}
+
+:root[data-theme='videotape'] .hero__part--accent {
+  color: var(--vt-orange);
+}
+
+/* La banda verde de la carátula, a sangre por la derecha, con «SV|30» en
+   condensada blanca delante (C|90 → treinta años). Sobre este verde el
+   blanco solo llega a 3,4:1: vale para el claim, que es texto grande, pero
+   la entradilla y el saludo van en negro (5,6:1). */
+:root[data-theme='videotape'] .hero__body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: calc(48px * var(--k));
+  align-items: center;
+  margin-right: calc(-1 * var(--grid-margin));
+  padding: calc(28px * var(--k)) var(--grid-margin) calc(28px * var(--k)) calc(32px * var(--k));
+  background: var(--vt-green);
+  color: var(--vt-ink);
+}
+
+:root[data-theme='videotape'] .hero__body::before {
+  /* La barra de «C|90»: un filete fino, solo de la altura de las mayúsculas,
+     con aire a los lados. El carácter «|» bajaba del renglón y era grueso, así
+     que el hueco lo abre el espacio (word-spacing) y la barra es un fondo.
+     Todo en em, medido sobre Archivo 800 al 62 %: la línea base cae a 0,734em
+     del borde superior (line-height 0,8) y las mayúsculas miden 0,686em, así
+     que vale para cualquier tamaño del rótulo. */
+  content: 'SV 30' / '';
+  grid-row: 1 / span 2;
+  font-family: var(--font-vt);
+  font-size: calc(150px * var(--k));
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  word-spacing: 0.14em;
+  white-space: pre;
+  color: var(--vt-paper);
+  background: linear-gradient(currentColor, currentColor) 0.997em 0.048em / 0.045em 0.686em no-repeat;
+}
+
+:root[data-theme='videotape'] .hero__greeting {
+  color: var(--vt-ink);
+}
+
+:root[data-theme='videotape'] .hero__claim {
+  color: var(--vt-paper);
+  font-size: calc(40px * var(--k));
+}
+
+/* Cifras en dos columnas a la izquierda: los arcos ocupan la derecha. */
+:root[data-theme='videotape'] .hero__stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 50%;
+  row-gap: calc(40px * var(--k));
+}
+
+:root[data-theme='videotape'] .hero__stat {
+  border-top: var(--vt-line);
+}
+
+:root[data-theme='videotape'] .hero__stat-value {
+  /* Las cifras comparten la mitad del hero: entre 1024 y 1440 bajan con el
+     ancho para que «€3.5M» no se meta en la columna de al lado. */
+  font-size: min(calc(96px * var(--k)), 6.7vw);
+}
+
+:root[data-theme='videotape'] .hero__stat-unit {
+  color: var(--vt-orange);
+}
+
+:root[data-theme='videotape'] .hero::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: calc(96px * var(--k));
+  width: 34%;
+  aspect-ratio: 3 / 2;
+  background: var(--vt-arcs) left center / auto 100% no-repeat;
+}
+
+/* ---------- Proyectos: diagonales y muesca ---------- */
+
+:root[data-theme='videotape'] .work {
+  position: relative;
+  overflow: clip;
+  counter-reset: tape;
+  padding-top: calc(96px * var(--k));
+  border-top: var(--vt-line);
+}
+
+:root[data-theme='videotape'] .work__label {
+  grid-column: 4 / -1;
+  min-height: 0;
+  font-family: var(--font-vt);
+  font-size: calc(64px * var(--k));
+  font-weight: 500;
+  font-stretch: 100%;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+  opacity: 1;
+}
+
+:root[data-theme='videotape'] .work__item {
+  counter-increment: tape;
+  padding-top: calc(12px * var(--k));
+  border-top: var(--vt-line);
+}
+
+:root[data-theme='videotape'] .work__item::before {
+  content: 'T-' counter(tape, decimal-leading-zero) / '';
+  display: block;
+  margin-bottom: calc(6px * var(--k));
+  font-family: var(--font-vt);
+  font-size: calc(40px * var(--k));
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 1;
+  color: var(--vt-red);
+}
+
+:root[data-theme='videotape'] .work__title {
+  font-size: var(--fs-md);
+}
+
+/* Las diagonales nacen bajo el collage y salen por la izquierda hasta el
+   borde de la página. */
+:root[data-theme='videotape'] .work__collage {
+  position: relative;
+}
+
+:root[data-theme='videotape'] .work__collage img {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-theme='videotape'] .work__collage::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--vt-at-3));
+  bottom: 0;
+  width: calc(var(--vt-at-3) + 50%);
+  height: 75%;
+  background: var(--vt-diagonals);
+}
+
+/* La muesca, en la columna libre a la derecha de los proyectos. */
+:root[data-theme='videotape'] .work::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: calc(200px * var(--k));
+  width: calc(var(--grid-margin) + var(--vt-col));
+  aspect-ratio: 1 / 2;
+  background: var(--vt-ink);
+  clip-path: var(--vt-notch);
+}
+
+/* ---------- Capacidades: campo azul y rayos ---------- */
+
+:root[data-theme='videotape'] .caps {
+  --ink: var(--vt-paper);
+  background: var(--vt-blue);
+  color: var(--vt-paper);
+  padding-top: calc(88px * var(--k));
+  padding-bottom: var(--grid-margin);
+}
+
+:root[data-theme='videotape'] .caps__label {
+  font-family: var(--font-vt);
+  font-size: calc(88px * var(--k));
+  font-weight: 900;
+  font-stretch: 110%;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  color: var(--vt-paper);
+}
+
+:root[data-theme='videotape'] .caps__item {
+  padding-top: calc(12px * var(--k));
+  border-top: 2px solid var(--vt-paper);
+}
+
+/* Sobre el azul, el cuerpo en 400: el 300 del Original se adelgaza mucho en
+   blanco sobre color. */
+:root[data-theme='videotape'] .caps__summary {
+  font-weight: var(--fw-regular);
+}
+
+:root[data-theme='videotape'] .caps__quote {
+  font-family: var(--font-vt);
+  font-size: calc(48px * var(--k));
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* El panel de rayos, enmarcado por el azul como en la carátula. */
+:root[data-theme='videotape'] .caps::after {
+  content: '';
+  grid-column: 1 / -1;
+  height: calc(420px * var(--k));
+  margin-top: calc(72px * var(--k));
+  background: var(--vt-rays);
+}
+
+/* ---------- Clientes: negro con barras cian ---------- */
+
+:root[data-theme='videotape'] .clients {
+  background: var(--vt-ink);
+  color: var(--vt-paper);
+  padding-top: calc(80px * var(--k));
+  padding-bottom: var(--grid-margin);
+}
+
+:root[data-theme='videotape'] .clients__label {
+  font-family: var(--font-vt);
+  font-size: calc(72px * var(--k));
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-transform: lowercase;
+  color: var(--vt-paper);
+}
+
+:root[data-theme='videotape'] .clients__label::after {
+  content: ' c30' / '';
+  color: var(--vt-cyan);
+}
+
+:root[data-theme='videotape'] .clients__list {
+  padding-top: calc(32px * var(--k));
+}
+
+/* Los clientes, recuadrados como el «LN» de la carátula. */
+:root[data-theme='videotape'] .clients__chip {
+  height: auto;
+  padding: calc(6px * var(--k)) calc(12px * var(--k));
+  border: 2px solid var(--vt-paper);
+  border-radius: 0;
+  font-weight: 700;
+}
+
+:root[data-theme='videotape'] .clients::after {
+  content: '';
+  grid-column: 1 / -1;
+  height: calc(220px * var(--k));
+  margin-top: calc(96px * var(--k));
+  background: var(--vt-bars-cyan) center / 100% 100% no-repeat;
+}
+
+/* ---------- Charlas: paneles ámbar sobre negro, con muesca ---------- */
+
+:root[data-theme='videotape'] .talks {
+  --ink: var(--vt-ink);
+  background: var(--vt-ink);
+  color: var(--vt-ink);
+  padding-top: calc(80px * var(--k));
+  padding-bottom: var(--grid-margin);
+  row-gap: calc(24px * var(--k));
+}
+
+:root[data-theme='videotape'] .talks__label {
+  grid-column: 4 / -1;
+  min-height: 0;
+  font-family: var(--font-vt);
+  font-size: calc(120px * var(--k));
+  font-weight: 900;
+  font-stretch: 100%;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+  color: var(--vt-paper);
+  opacity: 1;
+}
+
+/* Los paneles van de margen a margen; el texto sigue empezando en la
+   columna 4, como en el Original. */
+:root[data-theme='videotape'] :is(.talks__block, .talks__writings) {
+  grid-column: 1 / -1;
+  padding: calc(48px * var(--k)) calc(40px * var(--k));
+  padding-left: calc((100% - 11 * var(--grid-gutter)) / 12 * 3 + 3 * var(--grid-gutter));
+  background: var(--vt-amber);
+  border-bottom: 0;
+}
+
+:root[data-theme='videotape'] .talks__writings {
+  --vt-notch-w: calc(var(--vt-col) * 1.4);
+  position: relative;
+  padding-right: calc(var(--vt-notch-w) + var(--grid-gutter));
+}
+
+/* La muesca, centrada en el borde derecho y medida en columnas, para que no
+   le quite más sitio a los títulos de lo que ocupa. */
+:root[data-theme='videotape'] .talks__writings::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: var(--vt-notch-w);
+  aspect-ratio: 1 / 2.4;
+  translate: 0 -50%;
+  background: var(--vt-ink);
+  clip-path: var(--vt-notch);
+}
+
+:root[data-theme='videotape'] .talks__sublabel {
+  font-family: var(--font-vt);
+  font-size: calc(44px * var(--k));
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--vt-ink);
+}
+
+/* Sobre el ámbar, el cuerpo en 400 por la misma razón que en capacidades. */
+:root[data-theme='videotape'] :is(.talks__intro, .talks__quote, .talk__summary, .writings__title) {
+  font-weight: var(--fw-regular);
+}
+
+:root[data-theme='videotape'] :is(.talk__media, .writings__thumb) {
+  border: var(--vt-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-theme='videotape'] .writings__link {
+  box-shadow: inset 0 -3px 0 var(--vt-ink);
+}
+
+/* Al pasar por encima, nada de rojo: sobre el ámbar no llega a 3:1. Con
+   `.talks` delante para ganar a la regla del componente, que empata en
+   especificidad y va después. Las charlas se subrayan; en los escritos, el
+   filete de la fila engorda y la flecha se mueve (eso lo pone el componente). */
+:root[data-theme='videotape'] .talks .talk__trigger:not(:disabled):hover .talk__title {
+  color: var(--vt-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+:root[data-theme='videotape'] .talks a.writings__link:hover {
+  color: var(--vt-ink);
+  text-decoration: none;
+  box-shadow: inset 0 -7px 0 var(--vt-ink);
+}
+
+/* ---------- Trayectoria: columna gris, filetes y bloque rojo ---------- */
+
+:root[data-theme='videotape'] .bg {
+  /* Borde de la columna 3, en medio del canal que la separa de la 2. */
+  --vt-edge: calc(var(--vt-at-3) - var(--grid-gutter) / 2);
+  position: relative;
+  padding-top: calc(96px * var(--k));
+  background:
+    linear-gradient(var(--vt-ink), var(--vt-ink)) calc(var(--vt-edge) - 3px) 0 / 6px 100% no-repeat,
+    linear-gradient(var(--vt-grey), var(--vt-grey)) 0 0 / calc(var(--vt-edge) - 3px) 100% no-repeat,
+    var(--vt-paper);
+}
+
+/* El rótulo en vertical, de abajo arriba, como el nombre en el lomo. */
+:root[data-theme='videotape'] .bg__label {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+  justify-self: center;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  min-height: 0;
+  margin: 0;
+  font-family: var(--font-vt);
+  font-size: calc(120px * var(--k));
+  font-weight: 900;
+  font-stretch: 100%;
+  letter-spacing: -0.04em;
+  line-height: 0.85;
+  text-transform: uppercase;
+  opacity: 1;
+}
+
+:root[data-theme='videotape'] .bg::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--grid-margin);
+  width: var(--vt-col);
+  height: 38%;
+  background: var(--vt-red);
+}
+
+:root[data-theme='videotape'] .bg__timeline {
+  grid-column: 4 / span 8;
+}
+
+/* Los periodos, en rojo oscuro: el rojo de la carátula no llega a 4,5:1
+   sobre blanco cuando el texto baja de tamaño. */
+:root[data-theme='videotape'] .era__period {
+  font-family: var(--font-vt);
+  font-size: calc(32px * var(--k));
+  font-weight: 800;
+  font-stretch: 62%;
+  color: var(--vt-red-text);
+}
+
+:root[data-theme='videotape'] .era__title {
+  font-family: var(--font-vt);
+  font-size: calc(32px * var(--k));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='videotape'] .era__rule {
+  height: 3px;
+  background: var(--vt-ink);
+}
+
+:root[data-theme='videotape'] .bg__contact {
+  padding: calc(20px * var(--k)) calc(24px * var(--k));
+  border-left: calc(12px * var(--k)) solid var(--vt-red);
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* ---------- Pie: negro con la cinta arcoíris ---------- */
+
+:root[data-theme='videotape'] .reveal {
+  background: var(--vt-ink);
+}
+
+:root[data-theme='videotape'] .footer {
+  --footer-bg: var(--vt-ink);
+  --footer-ink: var(--vt-paper);
+  --footer-cta-bg: var(--vt-yellow);
+  --footer-cta-ink: var(--vt-ink);
+}
+
+:root[data-theme='videotape'] .footer::before {
+  content: '';
+  display: block;
+  height: calc(190px * var(--k));
+  background: var(--vt-ribbon) center / 100% 100% no-repeat;
+}
+
+:root[data-theme='videotape'] .footer__heading {
+  font-family: var(--font-vt);
+  font-weight: 900;
+  font-stretch: 110%;
+  letter-spacing: -0.04em;
+}
+
+:root[data-theme='videotape'] .footer__cta,
+:root[data-theme='videotape'] .book-cta {
+  border-radius: 0;
+  font-weight: 700;
+}
+
+:root[data-theme='videotape'] .book-cta {
+  background: var(--vt-orange);
+  color: var(--vt-ink);
+  border: var(--vt-line);
+}
+
+/* ---------- Menú móvil ---------- */
+
+:root[data-theme='videotape'] .menu__initials {
+  font-family: var(--font-vt);
+  font-weight: 900;
+  font-stretch: 100%;
+  letter-spacing: -0.02em;
+}
+
+:root[data-theme='videotape'] .menu__link {
+  font-family: var(--font-vt);
+  font-weight: 900;
+  font-stretch: 100%;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='videotape'] .menu__link:hover,
+:root[data-theme='videotape'] .menu__link[aria-current='true'] {
+  color: var(--vt-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--vt-red);
+  text-decoration-thickness: 6px;
+  text-underline-offset: 6px;
+}
+
+:root[data-theme='videotape'] .menu__contact {
+  border-top: var(--vt-line);
+}
+
+/* ---------- Tramo 720-1024 ----------
+   El hero se queda en 8 columnas (deja libre la 12): la banda tiene que
+   cruzar esa columna para llegar al borde. Los arcos dejan de flotar junto a
+   las cifras y bajan detrás de ellas, en el flujo de la rejilla. */
+@media (max-width: 1023.98px) {
+  /* Los arcos no tocan el filete de la sección siguiente: el mismo aire
+     por debajo que por encima. */
+  :root[data-theme='videotape'] .hero {
+    padding-bottom: 56px;
+  }
+
+  :root[data-theme='videotape'] .hero__body {
+    --vt-bleed: calc(var(--vt-col) + var(--grid-gutter) + var(--grid-margin));
+    grid-template-columns: 1fr;
+    row-gap: 16px;
+    margin-right: calc(-1 * var(--vt-bleed));
+    padding: 28px var(--vt-bleed) 32px 28px;
+  }
+
+  :root[data-theme='videotape'] .hero__body::before {
+    grid-row: auto;
+    font-size: 104px;
+  }
+
+  :root[data-theme='videotape'] .hero__claim {
+    font-size: 32px;
+  }
+
+  :root[data-theme='videotape'] .hero__stats {
+    width: auto;
+  }
+
+  :root[data-theme='videotape'] .hero__stat-value {
+    font-size: 72px;
+  }
+
+  :root[data-theme='videotape'] .hero::after {
+    position: static;
+    grid-column: 4 / -1;
+    justify-self: end;
+    width: calc(75% + var(--grid-margin));
+    margin: 56px calc(-1 * var(--grid-margin)) 0 0;
+  }
+
+  :root[data-theme='videotape'] .work {
+    padding-top: 72px;
+  }
+
+  :root[data-theme='videotape'] .work__label {
+    font-size: 48px;
+  }
+
+  :root[data-theme='videotape'] .work__item::before {
+    font-size: 32px;
+  }
+
+  :root[data-theme='videotape'] .work::after {
+    top: 160px;
+  }
+
+  :root[data-theme='videotape'] .caps {
+    padding-top: 64px;
+  }
+
+  :root[data-theme='videotape'] .caps__label {
+    font-size: 60px;
+  }
+
+  :root[data-theme='videotape'] .caps__quote {
+    font-size: 32px;
+  }
+
+  :root[data-theme='videotape'] .caps::after {
+    height: 280px;
+    margin-top: 56px;
+  }
+
+  :root[data-theme='videotape'] .clients {
+    padding-top: 64px;
+  }
+
+  :root[data-theme='videotape'] .clients__label {
+    font-size: 52px;
+  }
+
+  :root[data-theme='videotape'] .clients__list {
+    padding-top: 24px;
+  }
+
+  :root[data-theme='videotape'] .clients::after {
+    height: 150px;
+    margin-top: 64px;
+  }
+
+  :root[data-theme='videotape'] .talks {
+    padding-top: 64px;
+  }
+
+  :root[data-theme='videotape'] .talks__label {
+    font-size: 80px;
+  }
+
+  :root[data-theme='videotape'] :is(.talks__block, .talks__writings) {
+    padding-block: 40px;
+    padding-right: 32px;
+  }
+
+  :root[data-theme='videotape'] .talks__sublabel {
+    font-size: 36px;
+  }
+
+  :root[data-theme='videotape'] .talks__writings {
+    padding-right: calc(var(--vt-notch-w) + var(--grid-gutter));
+  }
+
+  :root[data-theme='videotape'] .bg {
+    padding-top: 72px;
+  }
+
+  :root[data-theme='videotape'] .bg__label {
+    font-size: 72px;
+  }
+
+  :root[data-theme='videotape'] :is(.era__period, .era__title) {
+    font-size: 26px;
+  }
+
+  :root[data-theme='videotape'] .footer::before {
+    height: 140px;
+  }
+}
+
+/* ---------- Móvil, por debajo de 720 ----------
+   La rejilla pasa a flex en columna (global.css): lo que dependía de las
+   columnas (la banda, la columna gris, el rótulo vertical, los paneles que
+   empezaban en la 4) se recoloca a una sola columna. */
+@media (max-width: 719.98px) {
+  /* Cabecera blanca con un filete negro fino debajo. El filete hace de
+     corte, así que el degradado de serie (el ::after) sobra. */
+  :root[data-theme='videotape'] .header {
+    background: var(--vt-paper);
+    border-bottom: 1px solid var(--vt-ink);
+  }
+
+  :root[data-theme='videotape'] .header::after {
+    display: none;
+  }
+
+  /* Hoja inferior: filete solo arriba y el relleno de la barra de inicio. */
+  :root[data-theme='videotape'] .theme-menu__panel {
+    inset: auto 0 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    border-width: 3px 0 0;
+  }
+
+  :root[data-theme='videotape'] .theme-menu__head {
+    min-height: 56px;
+    padding: 6px 6px 6px var(--grid-margin);
+  }
+
+  :root[data-theme='videotape'] .theme-menu__close {
+    width: 44px;
+    height: 44px;
+    margin-right: 0;
+  }
+
+  :root[data-theme='videotape'] .theme-menu__close svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  :root[data-theme='videotape'] .theme-menu__option {
+    min-height: 56px;
+    padding-inline: var(--grid-margin);
+  }
+
+  /* Hero */
+  :root[data-theme='videotape'] .hero {
+    padding-top: 32px;
+    padding-bottom: 48px;
+  }
+
+  :root[data-theme='videotape'] .hero__headline {
+    font-size: clamp(40px, 13.5vw, 64px);
+    line-height: 0.9;
+    margin-bottom: 24px;
+  }
+
+  :root[data-theme='videotape'] .hero__body {
+    margin-inline: calc(-1 * var(--grid-margin));
+    padding: 24px var(--grid-margin) 28px;
+  }
+
+  :root[data-theme='videotape'] .hero__body::before {
+    font-size: 88px;
+  }
+
+  :root[data-theme='videotape'] .hero__claim {
+    font-size: 28px;
+  }
+
+  :root[data-theme='videotape'] .hero__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    row-gap: 32px;
+  }
+
+  :root[data-theme='videotape'] .hero__stat-value {
+    font-size: clamp(48px, 15vw, 64px);
+  }
+
+  :root[data-theme='videotape'] .hero::after {
+    align-self: flex-end;
+    width: 86%;
+    margin: 48px calc(-1 * var(--grid-margin)) 0 0;
+  }
+
+  /* Proyectos: la muesca sube junto al rótulo, que deja su hueco. */
+  :root[data-theme='videotape'] .work {
+    padding-top: 56px;
+  }
+
+  :root[data-theme='videotape'] .work__label {
+    padding-right: 56px;
+    font-size: 40px;
+  }
+
+  :root[data-theme='videotape'] .work__item::before {
+    font-size: 28px;
+  }
+
+  :root[data-theme='videotape'] .work::after {
+    top: 48px;
+    width: 40px;
+  }
+
+  /* El collage llega a los bordes: las diagonales, en vez de quedar debajo,
+     pasan a ser una franja propia tras él. */
+  :root[data-theme='videotape'] .work__collage {
+    padding-bottom: 0;
+  }
+
+  :root[data-theme='videotape'] .work__collage::before {
+    position: static;
+    display: block;
+    order: 1;
+    width: 100%;
+    height: 160px;
+    margin-top: 24px;
+    background: linear-gradient(
+      135deg,
+      transparent 0 18%, var(--vt-red) 18% 36%, var(--vt-red-orange) 36% 54%,
+      var(--vt-taupe) 54% 72%, transparent 72%
+    );
+  }
+
+  :root[data-theme='videotape'] .work__collage {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Capacidades */
+  :root[data-theme='videotape'] .caps {
+    padding-top: 56px;
+  }
+
+  :root[data-theme='videotape'] .caps__label {
+    font-size: clamp(36px, 11vw, 48px);
+    font-stretch: 100%;
+  }
+
+  :root[data-theme='videotape'] .caps__list {
+    gap: 20px;
+  }
+
+  :root[data-theme='videotape'] .caps__quote {
+    font-size: 26px;
+  }
+
+  :root[data-theme='videotape'] .caps::after {
+    height: 200px;
+    margin-top: 40px;
+  }
+
+  /* Clientes */
+  :root[data-theme='videotape'] .clients {
+    padding-top: 56px;
+  }
+
+  :root[data-theme='videotape'] .clients__label {
+    font-size: clamp(34px, 10.5vw, 44px);
+  }
+
+  :root[data-theme='videotape'] .clients__list {
+    padding-top: 20px;
+  }
+
+  :root[data-theme='videotape'] .clients__chip {
+    padding: 4px 10px;
+  }
+
+  :root[data-theme='videotape'] .clients::after {
+    height: 104px;
+    margin-top: 48px;
+  }
+
+  /* Charlas: los paneles ya no empiezan en la columna 4. */
+  :root[data-theme='videotape'] .talks {
+    padding-top: 56px;
+    row-gap: 16px;
+  }
+
+  :root[data-theme='videotape'] .talks__label {
+    font-size: clamp(44px, 14vw, 60px);
+  }
+
+  :root[data-theme='videotape'] :is(.talks__block, .talks__writings) {
+    padding: 28px 20px 32px;
+  }
+
+  :root[data-theme='videotape'] .talks__sublabel {
+    font-size: 32px;
+  }
+
+  /* La muesca baja a la esquina inferior del panel, bajo la cita. */
+  :root[data-theme='videotape'] .talks__writings {
+    padding-bottom: 120px;
+  }
+
+  :root[data-theme='videotape'] .talks__writings::after {
+    top: auto;
+    bottom: 20px;
+    width: 40px;
+    translate: none;
+  }
+
+  /* Trayectoria: el rótulo vuelve a horizontal y la columna gris queda en
+     una tira a la izquierda, con su filete. */
+  :root[data-theme='videotape'] .bg {
+    padding-top: 56px;
+    padding-left: calc(var(--grid-margin) + 20px);
+    background:
+      linear-gradient(var(--vt-ink), var(--vt-ink)) 12px 0 / 4px 100% no-repeat,
+      linear-gradient(var(--vt-grey), var(--vt-grey)) 0 0 / 12px 100% no-repeat,
+      var(--vt-paper);
+  }
+
+  :root[data-theme='videotape'] .bg__label {
+    writing-mode: horizontal-tb;
+    rotate: none;
+    align-self: flex-start;
+    margin-bottom: 32px;
+    font-size: clamp(32px, 11vw, 56px);
+    font-stretch: 88%;
+  }
+
+  :root[data-theme='videotape'] .bg::after {
+    right: 0;
+    width: 12px;
+    height: 240px;
+  }
+
+  :root[data-theme='videotape'] :is(.era__period, .era__title) {
+    font-size: 22px;
+  }
+
+  :root[data-theme='videotape'] .bg__contact {
+    padding: 16px 0 16px 16px;
+    border-left-width: 8px;
+  }
+
+  /* Pie */
+  :root[data-theme='videotape'] .footer::before {
+    height: 96px;
+  }
+
+  :root[data-theme='videotape'] .menu__link {
+    font-size: 36px;
+  }
+}
