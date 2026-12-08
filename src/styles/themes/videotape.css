@@ -760,15 +760,17 @@
 }
 
 /* Botones de reserva (el flotante y el del pie): la etiqueta «C-90» del
-   casete. Píldora verde con una bobina en cada extremo (disco naranja con
-   centro negro), tan alta como la píldora. El blanco sobre este verde da
-   3,4:1: solo vale como texto grande, de ahí los 20 px en negrita. */
+   casete. Píldora verde con filete blanco y una bobina a la izquierda (disco
+   naranja con centro negro), tan alta como la píldora por dentro. El blanco
+   sobre este verde da 3,4:1: solo vale como texto grande, de ahí los 20 px
+   en negrita. */
 :root[data-theme='videotape'] .book-cta,
 :root[data-theme='videotape'] .footer__cta {
   --vt-reel: calc(52px * var(--k));
   gap: calc(14px * var(--k));
   min-height: var(--vt-reel);
-  padding: 0;
+  padding: 0 calc(22px * var(--k)) 0 0;
+  border: 2px solid var(--vt-paper);
   border-radius: 999px;
   background: var(--vt-green);
   color: var(--vt-paper);
@@ -784,13 +786,11 @@
 }
 
 :root[data-theme='videotape'] .book-cta::before,
-:root[data-theme='videotape'] .book-cta::after,
-:root[data-theme='videotape'] .footer__cta::before,
-:root[data-theme='videotape'] .footer__cta::after {
+:root[data-theme='videotape'] .footer__cta::before {
   content: '' / '';
   flex: none;
-  width: var(--vt-reel);
-  height: var(--vt-reel);
+  width: calc(var(--vt-reel) - 4px);
+  height: calc(var(--vt-reel) - 4px);
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--vt-ink) 70%, var(--vt-orange) 71%);
 }
