@@ -76,11 +76,16 @@ import BookCta from '../components/BookCta.astro';
        `body` pinta por debajo de lo posicionado). En una ventana baja —un
        móvil en horizontal— el pie mide más que el alto libre y asomaba ahí.
        Este parche tapa todo lo que queda por encima de `main` y sube con él;
-       se sale por arriba del documento, que no genera scroll. */
+       se sale por arriba del documento, que no genera scroll.
+       z-index -1: al ser posicionado se pintaría encima del texto en flujo, y
+       los remates altos del titular (Prata con interlineado < 1) asoman por
+       encima de `main` y salían cortados. `main` tiene su propio contexto de
+       apilamiento (z-index 1), así que sigue tapando el pie. */
     main::before {
       content: '';
       position: absolute;
       inset: auto 0 100%;
+      z-index: -1;
       height: 100vh;
       background: var(--paper);
     }
